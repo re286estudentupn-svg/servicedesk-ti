@@ -1,4 +1,4 @@
-# ServiceDesk-TI — Frontend (Angular SPA)
+# Frontend (Angular SPA)
 
 Aplicación web de una sola página (SPA) para la **Gestión, Monitoreo y Trazabilidad de Incidencias de TI en Entornos Corporativos (ServiceDesk-TI)**, conectada a la API REST en Spring Boot.
 
