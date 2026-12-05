@@ -15,7 +15,7 @@ API RESTful para el **Sistema Web Distribuido para la Gestión, Monitoreo y Traz
 
 ## Ejecución Local
 1. **Con MySQL (por defecto):**
-   Verifica las credenciales en `src/main/resources/application-mysql.properties` (usuario `root`, contraseña por defecto `root123` o variable de entorno `DB_PASSWORD`) y ejecuta `ServicedeskApplication` desde IntelliJ IDEA o en consola con:
+   Verifica las credenciales en `src/main/resources/application-mysql.properties` (variable de entorno `DB_PASSWORD`) y ejecuta `ServicedeskApplication` desde IntelliJ IDEA o en consola con:
 
         mvn spring-boot:run
 
