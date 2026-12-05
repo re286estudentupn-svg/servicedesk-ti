@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "ServiceDesk-TI API",
+    "description": "Coleccion de pruebas REST para ServiceDesk-TI (Spring Boot + JWT + MySQL).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "tokenJefe", "value": "" },
+    { "key": "tokenSoporte", "value": "" },
+    { "key": "tokenUsuario", "value": "" },
+    { "key": "ticketId", "value": "5" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticacion y Roles",
+      "item": [
+        {
+          "name": "Login Jefe de TI (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const data = pm.response.json();",
+                "pm.test('Devuelve token JWT y rol JEFE_TI', () => {",
+                "    pm.expect(data.token).to.be.a('string');",
+                "    pm.expect(data.usuario.rol).to.eql('JEFE_TI');",
+                "});",
+                "pm.collectionVariables.set('tokenJefe', data.token);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@empresa.pe\",\n  \"password\": \"admin123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Soporte TI (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const data = pm.response.json();",
+                "pm.test('Rol SOPORTE_TI verificado', () => pm.expect(data.usuario.rol).to.eql('SOPORTE_TI'));",
+                "pm.collectionVariables.set('tokenSoporte', data.token);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"soporte1@empresa.pe\",\n  \"password\": \"soporte123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Usuario Final (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const data = pm.response.json();",
+                "pm.test('Rol USUARIO_FINAL verificado', () => pm.expect(data.usuario.rol).to.eql('USUARIO_FINAL'));",
+                "pm.collectionVariables.set('tokenUsuario', data.token);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"usuario@empresa.pe\",\n  \"password\": \"usuario123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login credenciales incorrectas (401)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));",
+                "pm.test('Mensaje de error claro', () => pm.expect(pm.response.json().mensaje).to.include('incorrectos'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@empresa.pe\",\n  \"password\": \"claveErronea\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Consultar perfil actual (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Email coincide', () => pm.expect(pm.response.json().email).to.eql('admin@empresa.pe'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tickets - Consultas y Creacion",
+      "item": [
+        {
+          "name": "Listar tickets sin token (401)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 401 sin token', () => pm.response.to.have.status(401));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tickets"
+          }
+        },
+        {
+          "name": "Listar cola global de tickets (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Devuelve arreglo de tickets', () => pm.expect(pm.response.json().length).to.be.above(0));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/tickets"
+          }
+        },
+        {
+          "name": "Filtrar tickets por categoria y prioridad (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Todos son ERP_ODOO', () => pm.response.json().forEach(t => pm.expect(t.categoria).to.eql('ERP_ODOO')));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/tickets?categoria=ERP_ODOO&prioridad=CRITICA"
+          }
+        },
+        {
+          "name": "Filtrar con categoria invalida (400)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/tickets?categoria=IMPRESORAS_3D"
+          }
+        },
+        {
+          "name": "Crear nuevo ticket valido (201 - Prioridad SIN_ASIGNAR)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                "pm.test('Incluye cabecera Location', () => pm.response.to.have.header('Location'));",
+                "const t = pm.response.json();",
+                "pm.test('Estado PENDIENTE y prioridad SIN_ASIGNAR automatica', () => {",
+                "    pm.expect(t.estado).to.eql('PENDIENTE');",
+                "    pm.expect(t.prioridad).to.eql('SIN_ASIGNAR');",
+                "    pm.expect(t.codigo).to.include('TCK-');",
+                "});",
+                "pm.collectionVariables.set('ticketId', t.id);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenUsuario}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Error de sincronizacion de stock en almacen Odoo\",\n  \"categoria\": \"ERP_ODOO\",\n  \"ubicacion\": \"PC-ALMACEN-01\",\n  \"descripcion\": \"Al confirmar una guia de remision el modulo de inventario muestra tiempo de espera agotado.\"\n}"
+            },
+            "url": "{{baseUrl}}/tickets"
+          }
+        },
+        {
+          "name": "Crear ticket con datos invalidos (400)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+                "const err = pm.response.json();",
+                "pm.test('Detalle de errores por campo', () => {",
+                "    pm.expect(err.errores).to.have.property('titulo');",
+                "    pm.expect(err.errores).to.have.property('categoria');",
+                "    pm.expect(err.errores).to.have.property('descripcion');",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenUsuario}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"abc\",\n  \"categoria\": null,\n  \"ubicacion\": \"\",\n  \"descripcion\": \"corto\"\n}"
+            },
+            "url": "{{baseUrl}}/tickets"
+          }
+        },
+        {
+          "name": "Consultar detalle del ticket creado (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Incluye historial de bitacora', () => pm.expect(pm.response.json().bitacoras.length).to.be.above(0));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}"
+          }
+        },
+        {
+          "name": "Consultar ticket inexistente (404)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/tickets/9999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Gestion, Autoasignacion, Prioridad y Bitacora",
+      "item": [
+        {
+          "name": "Usuario Final intenta asignar ticket (403)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenUsuario}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tecnicoId\": 2,\n  \"comentario\": \"Intento no autorizado\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/asignar"
+          }
+        },
+        {
+          "name": "Soporte TI toma ticket libre (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const t = pm.response.json();",
+                "pm.test('Estado pasa a ASIGNADO con Diego Paredes', () => {",
+                "    pm.expect(t.estado).to.eql('ASIGNADO');",
+                "    pm.expect(t.tecnicoAsignado.id).to.eql(2);",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenSoporte}}" }],
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/tomar"
+          }
+        },
+        {
+          "name": "Soporte TI clasifica prioridad del ticket (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Prioridad actualizada a ALTA', () => pm.expect(pm.response.json().prioridad).to.eql('ALTA'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenSoporte}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"prioridad\": \"ALTA\",\n  \"comentario\": \"Afecta despacho de almacen en horario operativo.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/prioridad"
+          }
+        },
+        {
+          "name": "Usuario Final agrega comentario en su ticket (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Comentario registrado en bitacora', () => pm.expect(pm.response.json().bitacoras.length).to.be.at.least(4));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenUsuario}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"comentario\": \"Confirmo que el error ocurre especificamente al validar guias de mas de 15 items.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/bitacora"
+          }
+        },
+        {
+          "name": "Jefe TI reasigna especialista (opcional) (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Reasignado a tecnico 2', () => pm.expect(pm.response.json().tecnicoAsignado.id).to.eql(2));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenJefe}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"tecnicoId\": 2,\n  \"comentario\": \"Se confirma asignacion a Diego Paredes para cierre prioritario.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/asignar"
+          }
+        },
+        {
+          "name": "Soporte TI cambia estado a EN_PROGRESO (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Estado EN_PROGRESO', () => pm.expect(pm.response.json().estado).to.eql('EN_PROGRESO'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenSoporte}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"EN_PROGRESO\",\n  \"comentario\": \"Iniciando diagnostico de sesion y bloqueos en servidor de aplicaciones Odoo.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/estado"
+          }
+        },
+        {
+          "name": "Soporte TI registra anotacion en bitacora (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Bitacora actualizada', () => pm.expect(pm.response.json().bitacoras.length).to.be.at.least(7));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenSoporte}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"comentario\": \"Se reinicio el worker de cola de inventario y se libero el bloqueo de transaccion.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/bitacora"
+          }
+        },
+        {
+          "name": "Soporte TI marca ticket como RESUELTO (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Estado RESUELTO', () => pm.expect(pm.response.json().estado).to.eql('RESUELTO'));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenSoporte}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"RESUELTO\",\n  \"comentario\": \"Guia de remision procesada correctamente en produccion. Ticket cerrado.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/estado"
+          }
+        },
+        {
+          "name": "Regla de negocio: volver RESUELTO a PENDIENTE (409)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tokenSoporte}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"PENDIENTE\",\n  \"comentario\": \"Intentando regresar ticket resuelto a pendiente\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/estado"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Dashboard y Catalogos",
+      "item": [
+        {
+          "name": "Obtener metricas del Dashboard (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "const d = pm.response.json();",
+                "pm.test('Incluye contadores y categorias', () => {",
+                "    pm.expect(d.totalTickets).to.be.above(0);",
+                "    pm.expect(d.porCategoria).to.be.an('object');",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "Listar especialistas de soporte (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Lista especialistas', () => pm.expect(pm.response.json().length).to.be.at.least(3));"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/usuarios/soporte"
+          }
+        },
+        {
+          "name": "Obtener catalogos (200)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('Incluye 9 categorias, 5 prioridades y 4 estados', () => {",
+                "    const c = pm.response.json();",
+                "    pm.expect(c.categorias.length).to.eql(9);",
+                "    pm.expect(c.prioridades.length).to.eql(5);",
+                "    pm.expect(c.estados.length).to.eql(4);",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenJefe}}" }],
+            "url": "{{baseUrl}}/catalogos"
+          }
+        }
+      ]
+    }
+  ]
+}
