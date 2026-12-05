@@ -1,4 +1,4 @@
-# ServiceDesk-TI — Backend (API REST)
+# Backend (API REST)
 
 API RESTful para el **Sistema Web Distribuido para la Gestión, Monitoreo y Trazabilidad de Incidencias de TI en Entornos Corporativos (ServiceDesk-TI)**, desarrollado para el curso *Soluciones Web y Aplicaciones Distribuidas* (UPN).
 
@@ -32,8 +32,3 @@ La API quedará disponible en `http://localhost:8080/api`.
 |---|---|---|
 | **Jefe de TI** | `admin@empresa.pe` | `admin123` |
 | **Soporte Técnico TI** | `soporte1@empresa.pe` | `soporte123` |
-| **Soporte Técnico TI** | `soporte2@empresa.pe` | `soporte123` |
-| **Usuario Final** | `usuario@empresa.pe` | `usuario123` |
-
-## Pruebas Automatizadas con Postman
-Importar el archivo `postman/ServiceDeskTI.postman_collection.json` en Postman Desktop y ejecutar la colección completa desde *Collection Runner* (25 peticiones y 46 aserciones).
